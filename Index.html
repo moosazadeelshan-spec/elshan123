@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>سایت چالش حرفه‌ای</title>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    body { font-family: 'Vazir', sans-serif; background:#0f172a; color:white; margin:0; }
+    .container { width:90%; max-width:700px; margin:40px auto; background:#1e293b; padding:20px; border-radius:12px; box-shadow:0 0 20px #0006; }
+    input, button { width:100%; padding:10px; margin-top:10px; border-radius:8px; border:0; font-size:16px; }
+    input { background:#334155; color:white; }
+    button { background:#3b82f6; color:white; cursor:pointer; font-weight:bold; }
+    button:hover { background:#2563eb; }
+    h2,h3 { text-align:center; }
+    .hidden { display:none; }
+    .option-btn { background:#475569; margin:8px 0; }
+    .option-btn:hover { background:#64748b; }
+    .admin-panel { background:#1e293b; padding:20px; border-radius:10px; }
+    .chartBox { width:100%; height:300px; margin-top:20px; }
+</style>
+</head>
+<body>
+
+<!-- صفحه ورود -->
+<div id="loginPage" class="container">
+    <h2>ورود به سایت</h2>
+    <input id="user" placeholder="کد ورود">
+    <button onclick="login()">ورود</button>
+</div>
+
+<!-- پنل رئیس -->
+<div id="adminPage" class="container hidden">
+    <h2>پنل رئیس</h2>
+
+    <h3>افزودن چالش جدید</h3>
+    <input id="qTitle" placeholder="متن سؤال">
+    <input id="a1" placeholder="گزینه ۱">
+    <input id="a2" placeholder="گزینه ۲">
+    <input id="a3" placeholder="گزینه ۳">
+    <input id="a4" placeholder="گزینه ۴">
+    <input id="qScore" placeholder="امتیاز سؤال">
+    <button onclick="saveQuestion()">ثبت سوال</button>
+
+    <hr>
+
+    <h3>لیست کاربران و امتیازات</h3>
+    <div id="userList"></div>
+
+    <div class="chartBox">
+        <canvas id="scoreChart"></canvas>
+    </div>
+
+    <button onclick="renderChart()">بروزرسانی نمودار</button>
+</div>
+
+<!-- پنل کاربر -->
+<div id="userPage" class="container hidden">
+    <h2 id="welcomeUser"></h2>
+    <div id="qBox"></div>
+</div>
+
+<script>
+let currentUser = "";
+
+// ورود
+function login() {
+    let code = document.getElementById("user").value;
+
+    if (code == "12") {
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("adminPage").classList.remove("hidden");
+        loadUsers();
+    }
+    else if (code == "11") {
+        currentUser = prompt("نام شما چیست؟");
+        if (!currentUser) return;
+
+        if (!localStorage.users) localStorage.users = JSON.stringify({});
+        let users = JSON.parse(localStorage.users);
+        if (!users[currentUser]) users[currentUser] = 0;
+        localStorage.users = JSON.stringify(users);
+
+        document.getElementById("welcomeUser").innerText = currentUser + " عزیز خوش آمدی!";
+        document.getElementById("loginPage").classList.add("hidden");
+        document.getElementById("userPage").classList.remove("hidden");
+
+        loadQuestion();
+    }
+    else {
+        alert("کد اشتباه است");
+    }
+}
+
+// ذخیره سوال توسط رئیس
+function saveQuestion() {
+    let q = {
+        title: document.getElementById("qTitle").value,
+        a1: document.getElementById("a1").value,
+        a2: document.getElementById("a2").value,
+        a3: document.getElementById("a3").value,
+        a4: document.getElementById("a4").value,
+        score: parseInt(document.getElementById("qScore").value)
+    };
+
+    localStorage.question = JSON.stringify(q);
+    alert("سؤال ثبت شد");
+}
+
+// نمایش سؤال برای کاربر
+function loadQuestion() {
+    if (!localStorage.question) {
+        document.getElementById("qBox").innerHTML = "<p>هنوز سوالی ثبت نشده.</p>";
+        return;
+    }
+
+    let q = JSON.parse(localStorage.question);
+
+    document.getElementById("qBox").innerHTML = `
+        <h3>${q.title}</h3>
+        <button class="option-btn" onclick="answer(${q.score})">${q.a1}</button>
+        <button class="option-btn" onclick="answer(${q.score})">${q.a2}</button>
+        <button class="option-btn" onclick="answer(${q.score})">${q.a3}</button>
+        <button class="option-btn" onclick="answer(${q.score})">${q.a4}</button>
+    `;
+}
+
+// پاسخ کاربر
+function answer(score) {
+    let users = JSON.parse(localStorage.users);
+    users[currentUser] += score;
+    localStorage.users = JSON.stringify(users);
+
+    alert("پاسخ ثبت شد! +" + score + " امتیاز");
+}
+
+// لیست کاربران برای رئیس
+function loadUsers() {
+    if (!localStorage.users) return;
+    let users = JSON.parse(localStorage.users);
+
+    let html = "";
+    for (let u in users) {
+        html += `<p>${u} — امتیاز: ${users[u]}</p>`;
+    }
+    document.getElementById("userList").innerHTML = html;
+}
+
+// رسم نمودار برای رئیس
+function renderChart() {
+    if (!localStorage.users) return;
+
+    let users = JSON.parse(localStorage.users);
+
+    let labels = Object.keys(users);
+    let scores = Object.values(users);
+
+    new Chart(document.getElementById("scoreChart"), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'امتیاز کاربران',
+                data: scores,
+                backgroundColor: '#3b82f6'
+            }]
+        },
+        options: { responsive: true }
+    });
+
+    loadUsers();
+}
+</script>
+
+</body>
+</html>
